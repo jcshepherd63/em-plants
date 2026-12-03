@@ -1,0 +1,614 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Garden Quest</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@600;700;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a bright garden-show game for an 8-year-old, big enough to read from the couch
+   IDEA: seed packets you plant; every right answer grows the sunflower
+   PICTURE: the live garden (sky, soil, roots, sunflower) beside each question; a lab box and a leaf factory for special rounds
+   COLOUR and TYPE: sky blue ground, leaf green, sunflower yellow accent; Fredoka to play, Nunito to read
+   LAYOUT: landscape iPad mirrored to a TV: scene left, question and giant buttons right; stacks when tall */
+:root{color-scheme:light;--sky1:#7cc6f0;--sky2:#e2f4ff;--hill:#94d38b;--grass:#4cae4f;--soil:#8a5a36;--soil2:#6c4328;--cloud:#ffffff;--wall:#f3dfc1;--table:#a8703f;--panel:#ffffff;--ink:#14304a;--muted:#46627c;--line:#cfe2f0;--okt:#237a35;--back:#e6f7e9}
+:root[data-theme=dark]{color-scheme:dark;--sky1:#0b2140;--sky2:#21497a;--hill:#2b6a3d;--grass:#2f7d3a;--soil:#4d301d;--soil2:#382213;--cloud:#8fa5c4;--wall:#3b3653;--table:#6a4a2e;--panel:#152540;--ink:#eef5ff;--muted:#b4c4da;--line:#2b4466;--okt:#8ce99a;--back:#173d27}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){color-scheme:dark;--sky1:#0b2140;--sky2:#21497a;--hill:#2b6a3d;--grass:#2f7d3a;--soil:#4d301d;--soil2:#382213;--cloud:#8fa5c4;--wall:#3b3653;--table:#6a4a2e;--panel:#152540;--ink:#eef5ff;--muted:#b4c4da;--line:#2b4466;--okt:#8ce99a;--back:#173d27}}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html,body{height:100%}
+body{margin:0;display:flex;flex-direction:column;background:linear-gradient(180deg,var(--sky1),var(--sky2) 75%) fixed;color:var(--ink);font:700 17px/1.45 Nunito,system-ui,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
+button{font:inherit;color:inherit;cursor:pointer;touch-action:manipulation;-webkit-user-select:none;user-select:none}
+button:focus-visible,input:focus-visible{outline:4px solid #ffc21a;outline-offset:3px}
+.shadow,.chip,.tog,.iconbtn,.qcard,.ans,.tile,.basket,.packet,.fb,.scene,.misses,.tapcue,.flip{box-shadow:0 5px 0 rgba(0,0,0,.13)}
+.bar{display:flex;align-items:center;gap:10px;padding:10px max(2vw,12px);flex-wrap:wrap}
+.brand{font:700 26px/1 Fredoka,sans-serif;margin-right:auto;display:flex;align-items:center;gap:8px}
+.brand svg{width:34px;height:34px}
+.hud{display:flex;gap:8px}
+.chip{display:inline-flex;align-items:center;gap:6px;background:var(--panel);border-radius:999px;padding:6px 14px;font:600 22px/1 Fredoka,sans-serif;min-height:44px}
+.chip.hot{animation:glow 1s ease-in-out 2}
+.tog{background:var(--panel);border:0;border-radius:999px;padding:8px 16px;min-height:44px;font:600 16px Fredoka,sans-serif}
+.tog[aria-pressed=false]{opacity:.6}
+.iconbtn{width:48px;height:48px;flex:none;border-radius:50%;border:0;background:var(--panel);display:grid;place-items:center;color:var(--ink)}
+main{flex:1;min-height:0;overflow:auto;display:flex;flex-direction:column}
+.screen{flex:1 0 auto}
+/* home */
+#home{width:100%;max-width:1240px;margin:0 auto;padding:4px max(3vw,14px) 28px}
+.hero{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:16px;margin:4px 0 20px}
+.hero h1{font:700 clamp(36px,5vw,54px)/1.05 Fredoka,sans-serif;margin:0;text-wrap:balance}
+.hero p{margin:6px 0 0;font-size:clamp(17px,2vw,22px);color:var(--muted)}
+.who{display:flex;flex-direction:column;gap:6px;font:600 17px Fredoka,sans-serif}
+.who input{font:700 20px Nunito,sans-serif;padding:10px 16px;border-radius:16px;border:3px solid var(--line);background:var(--panel);color:var(--ink);min-height:54px;width:min(300px,84vw)}
+.packets{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(12px,2vw,22px)}
+.packet{border:0;text-align:left;background:var(--panel);border-radius:22px;padding:0;overflow:hidden;display:flex;flex-direction:column;transition:transform .12s}
+.packet:active{transform:translateY(3px) scale(.98)}
+.packet .top{background:var(--pc);height:112px;display:grid;place-items:center;position:relative}
+.packet .top::before{content:"";position:absolute;left:0;right:0;top:0;height:10px;background:radial-gradient(circle at 10px 0,var(--panel) 7px,transparent 8px) 0 0/20px 10px repeat-x}
+.packet .top svg{width:86px;height:86px}
+.packet .txt{padding:14px 18px 16px;display:block}
+.packet .h{display:block;font:600 clamp(21px,2.2vw,26px)/1.1 Fredoka,sans-serif;margin-bottom:4px}
+.packet .d{display:block;color:var(--muted);font-size:16px}
+.packet .best{display:block;margin-top:8px;font:600 15px Fredoka,sans-serif;color:var(--okt)}
+.packet.wide{grid-column:1/-1;flex-direction:row}
+.packet.wide .top{height:auto;width:min(220px,34%);flex:none}
+.packet.wide .top::before{display:none}
+.packet.wide .txt{align-self:center;padding:22px 24px}
+.note{color:var(--muted);font-size:15px;margin:20px 0 0}
+/* play */
+#play,#done{display:grid;grid-template-columns:minmax(0,.92fr) minmax(0,1.08fr);gap:clamp(10px,1.6vw,20px);padding:2px max(2vw,12px) max(2vw,14px)}
+.scene{position:relative;border-radius:28px;overflow:hidden;background:var(--sky2);min-height:320px}
+.scene>svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.panel{display:flex;flex-direction:column;gap:clamp(10px,1.5vh,16px)}
+.prog{display:flex;flex-wrap:wrap;align-items:center;gap:6px}
+.dot{width:20px;height:20px;border-radius:50%;background:rgba(255,255,255,.6);border:3px solid rgba(0,0,0,.1)}
+.dot.cur{border-color:var(--ink);background:var(--panel)}
+.dot.ok{background:#51cf66;border-color:#2b8a3e}
+.dot.miss{background:#ffa94d;border-color:#e8590c}
+.count{margin-left:auto;font:600 18px Fredoka,sans-serif}
+.qcard{background:var(--panel);border-radius:24px;padding:clamp(14px,2.2vh,24px) clamp(16px,2vw,26px);display:flex;gap:14px;align-items:flex-start}
+.qcard h2{margin:0;font:600 clamp(25px,3.1vw,42px)/1.15 Fredoka,sans-serif;text-wrap:balance}
+.answers{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(10px,1.4vw,16px)}
+.answers.one{grid-template-columns:minmax(0,1fr)}
+.answers.tiles{grid-template-columns:repeat(3,minmax(0,1fr))}
+.ans{display:flex;align-items:center;gap:12px;min-height:clamp(70px,10.5vh,100px);padding:10px 16px;border-radius:20px;border:4px solid transparent;background:var(--panel);text-align:left;font:600 clamp(19px,2.1vw,28px)/1.15 Fredoka,sans-serif;transition:transform .1s}
+.ans:active,.tile:active,.basket:active{transform:translateY(3px)}
+.ans:last-child:nth-child(odd){grid-column:1/-1}
+.badge{flex:none;width:44px;height:44px;border-radius:50%;display:grid;place-items:center;color:#fff;font:700 22px Fredoka,sans-serif}
+.b0{background:#2b8a3e}.b1{background:#1971c2}.b2{background:#c2255c}.b3{background:#d9480f}
+.right{background:#2b8a3e!important;color:#fff!important;border-color:#1d6b2e!important}
+.right .badge{background:#fff;color:#2b8a3e}
+.wrong{background:#e03131!important;color:#fff!important}
+.wrong .badge{background:#fff;color:#e03131}
+.dim{opacity:.45}
+.shake{animation:shake .42s}
+.tile{min-height:clamp(70px,10vh,92px);border-radius:18px;border:4px solid transparent;background:var(--panel);font:600 clamp(18px,2vw,26px)/1.15 Fredoka,sans-serif;padding:8px 10px}
+.tile:disabled{cursor:default}
+.basket{min-height:clamp(140px,22vh,190px);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;border-radius:24px;background:var(--panel);border:4px solid transparent;font:600 clamp(26px,2.8vw,36px)/1.1 Fredoka,sans-serif}
+.basket small{font:700 16px Nunito,sans-serif;color:inherit;opacity:.8}
+.basket svg{width:72px;height:60px}
+.tapcue{background:var(--panel);border-radius:20px;padding:18px 20px;font:600 clamp(21px,2.3vw,30px) Fredoka,sans-serif;display:flex;align-items:center;gap:14px}
+.tapcue svg{flex:none;animation:nudge 1.2s ease-in-out infinite}
+.hint{margin:0;min-height:1.4em;font-size:clamp(17px,1.9vw,22px);color:var(--ink)}
+.flip{border:0;padding:0;background:none;perspective:1400px;min-height:clamp(200px,30vh,300px);display:block;width:100%;border-radius:24px}
+.fin{position:relative;display:block;width:100%;height:100%;min-height:inherit;transition:transform .55s;transform-style:preserve-3d;-webkit-transform-style:preserve-3d}
+.flip.flipped .fin{transform:rotateY(180deg)}
+.face{position:absolute;inset:0;border-radius:24px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;padding:18px 24px;text-align:center;font:600 clamp(24px,2.8vw,38px)/1.2 Fredoka,sans-serif;backface-visibility:hidden;-webkit-backface-visibility:hidden;background:var(--panel);border:5px solid #ffc21a}
+.face small{font:700 15px Nunito,sans-serif;color:var(--muted)}
+.back{transform:rotateY(180deg);background:var(--back);border-color:#40c057}
+.know{display:flex;gap:12px;flex-wrap:wrap}
+.fb{background:var(--panel);border-radius:22px;padding:14px 18px;display:flex;align-items:center;gap:14px;flex-wrap:wrap;border:5px solid #40c057}
+.fb.no{border-color:#ff922b}
+.fb p{margin:0;flex:1 1 260px;font-size:clamp(18px,2vw,24px);line-height:1.3}
+.big{font:600 clamp(21px,2.3vw,28px) Fredoka,sans-serif;background:#ffc21a;color:#3b2a00;border:0;border-radius:18px;padding:10px 30px;min-height:62px;box-shadow:0 5px 0 #c99700}
+.big:active{transform:translateY(3px);box-shadow:0 2px 0 #c99700}
+.big.alt{background:var(--panel);color:var(--ink);box-shadow:0 5px 0 rgba(0,0,0,.14);border:3px solid var(--line)}
+/* results */
+.result{align-items:center}
+.ribbon{flex:none;width:clamp(96px,12vw,130px)}
+.dsub{margin:6px 0 0;font-size:clamp(18px,2vw,22px);color:var(--muted)}
+.stars{display:flex;gap:6px;margin-top:8px}
+.stars svg{width:clamp(34px,4vw,46px);height:clamp(34px,4vw,46px)}
+.btns{display:flex;flex-wrap:wrap;gap:12px}
+.misses{background:var(--panel);border-radius:22px;padding:14px 22px}
+.misses h3{font:600 22px Fredoka,sans-serif;margin:0 0 4px}
+.misses ul{margin:0;padding-left:20px}
+.misses li{margin:8px 0;font-size:17px}
+.misses b{color:var(--okt)}
+/* svg */
+.st1{stop-color:var(--sky1)}.st2{stop-color:var(--sky2)}
+.f-hill{fill:var(--hill)}.f-grass{fill:var(--grass)}.f-soil{fill:var(--soil)}.f-soil2{fill:var(--soil2)}.f-cloud{fill:var(--cloud)}.f-wall{fill:var(--wall)}.f-table{fill:var(--table)}
+.rays{transform-box:fill-box;transform-origin:center;animation:spin 40s linear infinite}
+.gs{transform-box:fill-box;transform:scale(0);opacity:0;transition:transform .8s cubic-bezier(.3,1.5,.5,1),opacity .3s}
+.gs.on{transform:scale(1);opacity:1}
+.o-b{transform-origin:50% 100%}.o-t{transform-origin:50% 0}.o-c{transform-origin:50% 50%}
+.part{cursor:pointer}
+.part.good .vis{stroke:#2f9e44;stroke-width:6px}.part.good .rootp{stroke:#69db7c}
+.part.bad .vis{stroke:#e03131;stroke-width:6px}.part.bad .rootp{stroke:#ff8787}
+.lbl{font:600 20px Fredoka,sans-serif;fill:#14304a;stroke:#fff;stroke-width:6px;paint-order:stroke;stroke-linejoin:round;opacity:0;transition:opacity .3s;pointer-events:none}
+.lbl.show{opacity:1}
+.flab{font:600 16px Fredoka,sans-serif;fill:#14304a;stroke:#fff;stroke-width:5px;paint-order:stroke;stroke-linejoin:round}
+.ftitle{font-size:22px}
+.qm{font:700 28px Fredoka,sans-serif;fill:#5c7a96}
+.real{transform-box:fill-box;transform-origin:center}
+.slot .real,.glow{opacity:0;transition:opacity .4s}
+.slot.lit .real,.glow.lit{opacity:1}
+.mys{transition:opacity .3s}
+.slot.lit .mys{opacity:0}
+.slot.pop .real{animation:pop .7s}
+/* effects */
+#fx{position:fixed;inset:0;pointer-events:none;overflow:hidden;z-index:50}
+.cf{position:absolute;width:15px;height:11px;border-radius:60% 0;animation:cf 1.2s cubic-bezier(.2,.7,.4,1) forwards}
+.pts{position:fixed;font:700 34px Fredoka,sans-serif;color:#2b8a3e;text-shadow:0 2px 0 #fff;animation:rise 1s forwards;z-index:60;pointer-events:none}
+@keyframes cf{0%{transform:translate(0,0) rotate(0);opacity:1}55%{transform:translate(calc(var(--dx) * .7),var(--dy)) rotate(calc(var(--r) * .6));opacity:1}100%{transform:translate(var(--dx),calc(var(--dy) + 190px)) rotate(var(--r));opacity:0}}
+@keyframes rise{to{transform:translateY(-60px);opacity:0}}
+@keyframes shake{20%,60%{transform:translateX(-9px)}40%,80%{transform:translateX(9px)}}
+@keyframes spin{to{transform:rotate(360deg)}}
+@keyframes pop{0%{transform:scale(.3)}60%{transform:scale(1.18)}100%{transform:scale(1)}}
+@keyframes glow{50%{transform:scale(1.12);background:#ffe066}}
+@keyframes nudge{50%{transform:translateX(-8px)}}
+@media(max-width:820px){.packets{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:480px){.packets{grid-template-columns:minmax(0,1fr)}.packet.wide{flex-direction:column}.packet.wide .top{width:auto;height:112px}.answers.tiles{grid-template-columns:repeat(2,minmax(0,1fr))}.bt{display:none}.chip{font-size:18px;padding:6px 10px}.answers{grid-template-columns:minmax(0,1fr)}.ans:last-child:nth-child(odd){grid-column:auto}.tog{font-size:14px;padding:6px 12px}}
+@media(max-width:760px),(orientation:portrait){#play,#done{grid-template-columns:minmax(0,1fr);align-content:start}.scene{min-height:0;height:36vh}.tapcue svg{transform:rotate(90deg);animation:none}}
+@media(prefers-reduced-motion:reduce){.rays,.tapcue svg,.chip.hot{animation:none}.gs{transition:opacity .2s}.shake,.slot.pop .real{animation:none}.fin{transition:none}}
+</style>
+</head>
+<body>
+<header class="bar">
+  <button class="iconbtn" id="homeBtn" aria-label="Back to all games"><svg viewBox="0 0 24 24" width="26" height="26"><path d="M3 11 12 4l9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z" fill="currentColor"/></svg></button>
+  <span class="brand"><svg viewBox="0 0 64 64" aria-hidden="true"><g fill="#ffc21a"><ellipse cx="32" cy="12" rx="6" ry="10"/><ellipse cx="32" cy="12" rx="6" ry="10" transform="rotate(45 32 28)"/><ellipse cx="32" cy="12" rx="6" ry="10" transform="rotate(90 32 28)"/><ellipse cx="32" cy="12" rx="6" ry="10" transform="rotate(135 32 28)"/><ellipse cx="32" cy="12" rx="6" ry="10" transform="rotate(180 32 28)"/><ellipse cx="32" cy="12" rx="6" ry="10" transform="rotate(225 32 28)"/><ellipse cx="32" cy="12" rx="6" ry="10" transform="rotate(270 32 28)"/><ellipse cx="32" cy="12" rx="6" ry="10" transform="rotate(315 32 28)"/></g><circle cx="32" cy="28" r="9" fill="#6b3e1f"/></svg><span class="bt">Garden Quest</span></span>
+  <span class="hud" id="hud" hidden>
+    <span class="chip" id="scoreChip" aria-label="Points"><svg viewBox="0 0 24 24" width="24" height="24"><path d="M12 2.5l2.9 6 6.6.8-4.9 4.6 1.3 6.5L12 17.2l-5.9 3.2 1.3-6.5L2.5 9.3l6.6-.8z" fill="#ffc21a" stroke="#e0a400" stroke-width="1.2"/></svg><b id="score">0</b></span>
+    <span class="chip" id="streakChip" aria-label="Right answers in a row"><svg viewBox="0 0 24 24" width="24" height="24"><circle cx="12" cy="12" r="5" fill="#ffc21a"/><path d="M12 1.5v3M12 19.5v3M1.5 12h3M19.5 12h3M4.6 4.6l2.1 2.1M17.3 17.3l2.1 2.1M4.6 19.4l2.1-2.1M17.3 6.7l2.1-2.1" stroke="#ff922b" stroke-width="2.2" stroke-linecap="round"/></svg><b id="streak">0</b></span>
+  </span>
+  <button class="tog" id="readBtn" aria-pressed="true">Read aloud: On</button>
+  <button class="tog" id="sndBtn" aria-pressed="true">Sounds: On</button>
+</header>
+<main id="main">
+  <section id="home" class="screen">
+    <div class="hero">
+      <div>
+        <h1>Plant Power: Chapter 4</h1>
+        <p>Pick a game. Every right answer helps your sunflower grow!</p>
+      </div>
+      <label class="who">Who is playing?<input id="name" autocomplete="off" placeholder="Type your name" maxlength="20"></label>
+    </div>
+    <div class="packets" id="packets"></div>
+    <p class="note">Questions use the class's Chapter 4 Quizlet cards: plant parts, phototropism, gravity, photosynthesis, and producers. Turn the iPad sideways and use Screen Mirroring to show it on the TV.</p>
+  </section>
+
+  <section id="play" class="screen" hidden>
+    <div class="scene" id="scene"></div>
+    <div class="panel">
+      <div class="prog" id="prog"></div>
+      <div class="qcard">
+        <button class="iconbtn" id="sayBtn" aria-label="Read the question out loud"><svg viewBox="0 0 24 24" width="28" height="28"><path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor"/><path d="M16 8.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 0 1 0 12" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round"/></svg></button>
+        <h2 id="q"></h2>
+      </div>
+      <div id="answers" class="answers"></div>
+      <p class="hint" id="hint" aria-live="polite"></p>
+      <div class="fb" id="fb" hidden><p id="fbText" aria-live="polite"></p><button class="big" id="nextBtn">Next</button></div>
+    </div>
+  </section>
+
+  <section id="done" class="screen" hidden>
+    <div class="scene" id="doneScene"></div>
+    <div class="panel">
+      <div class="qcard result"><div class="ribbon" id="ribbon"></div><div><h2 id="dTitle"></h2><p class="dsub" id="dSub"></p><div class="stars" id="stars"></div></div></div>
+      <div class="btns"><button class="big" id="againBtn">Play again</button><button class="big alt" id="practiceBtn">Practice my misses</button><button class="big alt" id="pickBtn">Pick another game</button></div>
+      <div class="misses" id="missList" hidden></div>
+    </div>
+  </section>
+</main>
+<div id="fx" aria-hidden="true"></div>
+
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const RM=!!(window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches);
+const store={get(k,d){try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+const take=(a,n)=>shuffle(a).slice(0,n);
+const pickOne=a=>a[Math.floor(Math.random()*a.length)];
+
+/* ===================== QUESTION BANK =====================
+   card:true = from the class Quizlet sets (first answer is the card's answer, word for word).
+   The first answer in each list is always the right one; the game shuffles them. */
+const MC=[
+ {tag:'parts',card:1,q:'What part of the plant helps in reproduction?',a:['Flower','Roots','Stem','Leaves'],why:'Flowers make seeds, and seeds grow into new plants. That is reproduction!'},
+ {tag:'parts',card:1,q:'What is the function of the fruit in a plant?',a:['Protects the seeds','Takes in water','Holds the plant up','Grows down into the soil'],why:'Fruit grows around the seeds and keeps them safe.'},
+ {tag:'parts',card:1,q:'What does the stem of a plant do?',a:['Supports the plant','Makes the seeds','Protects the seeds','Grows down into the soil'],why:'The stem holds the plant up and carries water from the roots to the leaves.'},
+ {tag:'parts',card:1,q:'What do roots absorb from the soil?',a:['Water and minerals','Sunlight','Oxygen and sugar','Seeds'],why:'Roots soak up water and minerals from the soil.'},
+ {tag:'parts',q:'Which part of the plant takes in water from the soil?',a:['Roots','Flower','Fruit','Leaves'],why:'Roots absorb water and minerals from the soil.'},
+ {tag:'resp',card:1,q:'What is the term for the bending of a plant towards light?',a:['Phototropism','Photosynthesis','Reproduction','Gravity'],why:'Photo means light. Phototropism is when a plant bends or grows toward light.'},
+ {tag:'resp',card:1,q:'What is the tendency of plants to grow toward a source of light called?',a:['Phototropism','Photosynthesis','Pollination','Minerals'],why:'Growing toward light is phototropism.'},
+ {tag:'resp',card:1,q:'What direction do roots grow due to gravity?',a:['Downward','Upward','Sideways','Toward the light'],why:'Gravity pulls down, so roots grow down into the soil.'},
+ {tag:'resp',card:1,q:'How do plants grow in relation to light?',a:['They grow toward light.','They grow away from light.','They only grow in the dark.','Light does not change how they grow.'],why:'Plants grow toward light so their leaves can make more food.'},
+ {tag:'resp',card:1,q:"What direction does a plant's stem grow?",a:['Up, opposing gravity.','Down, into the soil.','Sideways, along the ground.','Around in circles.'],why:'Stems grow up, against the pull of gravity, toward the light.'},
+ {tag:'resp',card:1,q:"What direction do a plant's roots grow?",a:['Down, due to gravity.','Up, toward the sky.','Sideways, out of the pot.','Toward the light.'],why:'Gravity pulls roots down into the soil.'},
+ {tag:'photo',card:1,q:'What process do leaves perform using sunlight, water, and carbon dioxide?',a:['Photosynthesis','Phototropism','Reproduction','Pollination'],why:'Leaves use sunlight, water, and carbon dioxide to make food. That is photosynthesis!'},
+ {tag:'photo',card:1,q:'What is photosynthesis?',a:['The process a green plant uses to make food.','How a plant bends toward light.','How roots grow down.','How animals spread seeds.'],why:'Photosynthesis is how green plants make their own food.'},
+ {tag:'photo',card:1,q:'What do plants use to make their own food?',a:['Water, carbon dioxide, and light energy.','Soil, rocks, and moonlight.','Oxygen, sugar, and seeds.','Bugs, rain, and sand.'],why:'Water from the soil, carbon dioxide from the air, and light energy from the Sun.'},
+ {tag:'photo',card:1,q:'What gas do plants use from the air to make food?',a:['Carbon dioxide.','Oxygen.','Smoke.','Steam.'],why:'Plants take carbon dioxide in from the air to make food.'},
+ {tag:'photo',card:1,q:'What is carbon dioxide?',a:['A gas made of carbon and oxygen','A kind of sugar','The green part of a leaf','A part of the flower'],why:'Carbon dioxide is a gas in the air. Plants use it to make food.'},
+ {tag:'photo',card:1,q:'Where does photosynthesis take place in plants?',a:['In the leaves.','In the roots.','In the seeds.','In the soil.'],why:'Leaves are the plant’s food factory.'},
+ {tag:'photo',card:1,q:'What do plants do with the sugar produced during photosynthesis?',a:['They store it or use it as food for growth.','They breathe it out into the air.','They send it up to the clouds.','They turn it into soil.'],why:'Sugar is the plant’s food. It uses it to grow or saves it for later.'},
+ {tag:'photo',card:1,q:'What do plants give off during photosynthesis?',a:['Oxygen.','Carbon dioxide.','Smoke.','Soil.'],why:'Plants give off oxygen, and people and animals breathe it!'},
+ {tag:'photo',card:1,q:'What happens to plant leaves if they do not get sunlight?',a:['The leaves turn yellow.','The leaves turn blue.','The leaves grow bigger.','Nothing happens.'],why:'Without sunlight, leaves cannot make food, so they turn yellow.'},
+ {tag:'photo',card:1,q:'What are the products of photosynthesis?',a:['Food (sugars) and oxygen.','Water and carbon dioxide.','Soil and rocks.','Seeds and flowers.'],why:'Products are what photosynthesis makes: food (sugars) and oxygen.'},
+ {tag:'photo',card:1,q:'How do plants take water to help make their food?',a:['From the soil.','From the air.','From sunlight.','From their flowers.'],why:'Roots take water from the soil, and the stem carries it up to the leaves.'},
+ {tag:'prod',card:1,q:'What are producers in the context of plants?',a:['Living things that make their own food.','Animals that eat plants.','Things that are not alive.','Gases in the air.'],why:'Producers produce, or make, their own food. Plants are producers!'},
+ {tag:'prod',card:1,q:'Why are plants called producers?',a:['Because they make their own food.','Because they eat bugs.','Because they make loud noises.','Because they live in soil.'],why:'Plants make their own food with photosynthesis.'},
+ {tag:'prod',card:1,q:'What is a producer?',a:['A living thing that makes its own food','A living thing that eats plants','A gas made of carbon and oxygen','How a plant bends toward light'],why:'A producer makes its own food. Plants are producers.'},
+ {tag:'prod',q:'Which of these is a producer?',a:['Grass','Rabbit','Hawk','Snake'],why:'Grass makes its own food from light energy, water, and carbon dioxide.'}
+];
+MC.forEach(o=>o.type='mc');
+const CARDS=MC.filter(o=>o.card).map(o=>({type:'flip',q:o.q,a:o.a,why:o.why}));
+
+const GROW=[
+ {type:'mc',scene:'box-left',q:'The only window is on the LEFT. Which way will the stem grow?',a:['Toward the window','Away from the window','Down into the pot'],why:'Plants grow toward light. That is phototropism!'},
+ {type:'mc',scene:'box-right',q:'Now the window is on the RIGHT. Which way will the plant bend?',a:['Toward the light on the right','Toward the dark side','Down into the pot'],why:'The plant bends right, toward the light. Phototropism!'},
+ {type:'mc',scene:'box-top',q:'The only opening is on TOP. Which way will the plant grow?',a:['Straight up toward the light','Sideways','Down into the pot'],why:'Light comes from above, so the stem grows straight up.'},
+ {type:'mc',scene:'tipped',q:'Oops! The pot fell on its side. Which way will the stem turn?',a:['Up, opposing gravity.','Down, into the dirt.','It stops growing forever.'],why:'Stems grow up, against gravity. Watch the tip curve up!'},
+ {type:'mc',scene:'tipped',q:'The pot is still on its side. Which way will the roots turn?',a:['Down, due to gravity.','Up, toward the sky.','Straight out of the pot.'],why:'Gravity pulls roots down, so the root tips turn downward.'}
+];
+const TAP=[
+ ['roots','Tap the part that absorbs water and minerals from the soil.','Roots absorb water and minerals from the soil.'],
+ ['stem','Tap the part that supports the plant.','The stem supports the plant and carries water up.'],
+ ['leaf','Tap the part where photosynthesis takes place.','Photosynthesis takes place in the leaves.'],
+ ['flower','Tap the part that helps in reproduction.','Flowers make seeds so new plants can grow.'],
+ ['fruit','Tap the part that protects the seeds.','Fruit grows around seeds and protects them.'],
+ ['leaf','Tap the part that uses sunlight, water, and carbon dioxide to make food.','Leaves make the plant’s food.'],
+ ['stem','Tap the part that grows up, opposing gravity.','The stem grows up, against gravity.'],
+ ['roots','Tap the part that grows down because of gravity.','Roots grow down, due to gravity.'],
+ ['flower','Tap the part that makes seeds.','Flowers make seeds.']
+].map(([part,q,why])=>({type:'tap',part,q,why}));
+const NAME={roots:'roots',stem:'stem',leaf:'leaf',flower:'flower',fruit:'fruit',seed:'seeds'};
+const SORT=[...['An oak tree','Grass','A sunflower','Seaweed','A cactus','A corn plant','An apple tree','A fern'].map(n=>({type:'sort',n,k:'p'})),
+ ...['A rabbit','A lion','A cow','You!','A frog','An owl','A butterfly','A deer','A snake'].map(n=>({type:'sort',n,k:'c'}))];
+const PICK=[
+ {type:'pick',q:'Tap the 3 things plants use to make their own food.',tiles:[['Water',1,'water'],['Carbon dioxide',1,'air'],['Light energy',1,'sun'],['Pizza',0,'Plants do not eat pizza. They make their own food!'],['Soil',0,'Soil holds the roots and gives water and minerals, but food is made from water, carbon dioxide, and light energy.'],['Moonlight',0,'Moonlight is too dim. Plants need light energy from the Sun.']],why:'Water + carbon dioxide + light energy = food for the plant!'},
+ {type:'pick',q:'Tap the 2 products of photosynthesis.',tiles:[['Food (sugars)',1,'sugar'],['Oxygen',1,'o2'],['Carbon dioxide',0,'Carbon dioxide goes IN. Plants use it to make food.'],['Water',0,'Water goes IN too. It is used to make the food.'],['Seeds',0,'Seeds are made by flowers.'],['Rocks',0,'Plants do not make rocks!']],why:'Photosynthesis makes food (sugars) and oxygen.'},
+ {type:'pick',q:'Tap where photosynthesis takes place.',tiles:[['In the leaves',1,'leaf'],['In the roots',0,'Roots are underground. They absorb water and minerals.'],['In the flower',0,'Flowers help in reproduction.'],['In the fruit',0,'Fruit protects the seeds.']],why:'Photosynthesis takes place in the leaves!'},
+ {type:'pick',q:'Tap the 2 things plants do with their sugar.',tiles:[['Store it',1,'store'],['Use it as food for growth',1,'store'],['Breathe it out',0,'Plants breathe out oxygen, not sugar.'],['Turn it into soil',0,'Plants do not make soil from their sugar.']],why:'Plants store their sugar or use it as food for growth.'}
+];
+
+const ICON={
+ cards:'<svg viewBox="0 0 64 64"><rect x="8" y="14" width="34" height="42" rx="6" fill="#fff" stroke="#1971c2" stroke-width="3" transform="rotate(-10 25 35)"/><rect x="22" y="8" width="34" height="42" rx="6" fill="#fff" stroke="#2b8a3e" stroke-width="3"/><path d="M33 22a6 6 0 1 1 8 5.7c-1.6.6-2 1.6-2 3.3M39 37v1" stroke="#2b8a3e" stroke-width="3.5" fill="none" stroke-linecap="round"/></svg>',
+ quiz:'<svg viewBox="0 0 64 64"><path d="M32 40V62" stroke="#2f9e44" stroke-width="4"/>'+Array.from({length:10},(_,i)=>`<ellipse cx="32" cy="13" rx="6" ry="10" transform="rotate(${i*36} 32 29)" fill="#ffc21a" stroke="#f08c00" stroke-width="1"/>`).join('')+'<circle cx="32" cy="29" r="10" fill="#6b3e1f"/></svg>',
+ parts:'<svg viewBox="0 0 64 64"><path d="M6 44H58" stroke="#6c4328" stroke-width="4"/><path d="M32 44V16" stroke="#2f9e44" stroke-width="4"/><path d="M32 32C22 24 14 26 12 30c6 6 14 6 20 2zM32 24c10-8 18-6 20-2-6 6-14 6-20 2z" fill="#51cf66"/><circle cx="32" cy="12" r="7" fill="#ff6b9a"/><path d="M32 44l-7 14M32 44l7 14M32 44v16" stroke="#c9a46b" stroke-width="3"/></svg>',
+ factory:'<svg viewBox="0 0 64 64"><g stroke="#ffa94d" stroke-width="3" stroke-linecap="round"><path d="M18 3v4M18 29v4M3 18h4M29 18h4M7 7l3 3M26 26l3 3M7 29l3-3M26 10l3-3"/></g><circle cx="18" cy="18" r="8" fill="#ffc21a"/><path d="M14 54C20 32 44 24 58 28c-4 18-22 30-44 26z" fill="#40c057"/><path d="M14 54L48 34" stroke="#2b8a3e" stroke-width="2.5"/></svg>',
+ grow:'<svg viewBox="0 0 64 64"><rect x="5" y="8" width="18" height="26" fill="#fff3bf" stroke="#8a5a2b" stroke-width="3"/><path d="M23 14L40 30M23 28L40 40" stroke="#ffd43b" stroke-width="3"/><path d="M38 52h18l-3 10H41z" fill="#d9622b"/><path d="M47 52C47 38 40 28 28 22" stroke="#2f9e44" stroke-width="4" fill="none"/><path d="M42 36c-6-6-10-4-10-2 4 4 8 4 10 2z" fill="#51cf66"/></svg>',
+ sort:'<svg viewBox="0 0 64 64"><path d="M20 28c0-18 24-18 24 0" stroke="#8a5a2b" stroke-width="4" fill="none"/><path d="M8 28h48l-7 28H15z" fill="#c98b4f"/><path d="M8 28h48" stroke="#8a5a2b" stroke-width="4"/><path d="M14 38h36M16 47h32" stroke="#8a5a2b" stroke-width="2"/></svg>',
+ test:'<svg viewBox="0 0 64 64"><path d="M22 4l10 20L42 4" stroke="#e03131" stroke-width="8" fill="none"/><circle cx="32" cy="40" r="18" fill="#ffc21a" stroke="#e0a400" stroke-width="3"/><path d="M32 29l3.5 7.2 7.9 1.1-5.7 5.6 1.4 7.9-7.1-3.8-7.1 3.8 1.4-7.9-5.7-5.6 7.9-1.1z" fill="#fff"/></svg>'
+};
+const BASKET='<svg viewBox="0 0 64 54"><path d="M20 24c0-18 24-18 24 0" stroke="currentColor" stroke-width="4" fill="none"/><path d="M6 24h52l-7 28H13z" fill="#c98b4f" stroke="#8a5a2b" stroke-width="3"/><path d="M12 34h40M14 43h36" stroke="#8a5a2b" stroke-width="2"/></svg>';
+const ARROW='<svg viewBox="0 0 48 48" width="52" height="52"><path d="M20 8 4 24l16 16v-10h22V18H20z" fill="#2b8a3e"/></svg>';
+const STAR=f=>`<svg viewBox="0 0 24 24"><path d="M12 2.5l2.9 6 6.6.8-4.9 4.6 1.3 6.5L12 17.2l-5.9 3.2 1.3-6.5L2.5 9.3l6.6-.8z" fill="${f?'#ffc21a':'#ced4da'}" stroke="${f?'#e0a400':'#adb5bd'}" stroke-width="1.2"/></svg>`;
+
+const MODES=[
+ {id:'cards',name:'Flip the Cards',desc:'Learn the class flashcards first',col:'#a5d8ff',build:()=>take(CARDS,12)},
+ {id:'quiz',name:'Grow-a-Plant Quiz',desc:'10 questions from all of Chapter 4',col:'#ffe066',build:()=>{const c=MC.filter(o=>o.card),t=g=>c.filter(o=>o.tag===g);return shuffle([...take(t('parts'),2),...take(t('photo'),4),...take(t('prod'),2),...take(t('resp'),2)])}},
+ {id:'parts',name:'Plant Parts',desc:'Tap the right part of the plant',col:'#b2f2bb',build:()=>shuffle([...take(TAP,7),...take(MC.filter(o=>o.tag==='parts'),3)])},
+ {id:'factory',name:'Food Factory',desc:'Help the leaf do photosynthesis',col:'#c3fae8',build:()=>{const m=take(MC.filter(o=>o.tag==='photo'),4);return [PICK[0],m[0],PICK[1],m[1],PICK[2],m[2],PICK[3],m[3]]}},
+ {id:'grow',name:'Which Way Will It Grow?',desc:'Phototropism and gravity',col:'#ffd8a8',build:()=>[...shuffle(GROW),...take(MC.filter(o=>o.tag==='resp'),5)]},
+ {id:'sort',name:'Producer or Consumer?',desc:'Who makes its own food?',col:'#fcc2d7',build:()=>shuffle([...take(SORT.filter(s=>s.k==='p'),5),...take(SORT.filter(s=>s.k==='c'),5),...take(MC.filter(o=>o.tag==='prod'),2)])},
+ {id:'test',name:'Big Test Practice',desc:'15 mixed questions, just like the real test',col:'#ffc9c9',wide:1,build:()=>{const c=MC.filter(o=>o.card),t=g=>c.filter(o=>o.tag===g);return shuffle([...take(t('parts'),3),...take(TAP,2),...take(t('photo'),4),pickOne(PICK.slice(0,2)),...take(t('prod'),2),...take(GROW,1),...take(t('resp'),2)])}}
+];
+
+/* ===================== SVG SCENES ===================== */
+let uid=0;
+const sky=id=>`<defs><linearGradient id="${id}" x1="0" y1="0" x2="0" y2="400" gradientUnits="userSpaceOnUse"><stop offset="0" class="st1"/><stop offset="1" class="st2"/></linearGradient></defs><rect x="-1600" y="-1600" width="3600" height="2000" fill="url(#${id})"/>`;
+const ground=()=>`<path class="f-hill" d="M-1600 376C-300 376-60 296 110 326S330 296 520 342 1400 350 2000 356V410H-1600Z"/><rect class="f-grass" x="-1600" y="384" width="3600" height="22"/><rect class="f-soil" x="-1600" y="402" width="3600" height="1600"/>`+
+ [[40,436,5],[330,452,6],[136,466,4],[262,426,3],[364,414,4],[84,412,3]].map(([x,y,r])=>`<circle class="f-soil2" cx="${x}" cy="${y}" r="${r}"/>`).join('')+
+ [24,92,150,248,306,372].map(x=>`<path class="f-grass" d="M${x} 388l5-14 3 14 5-10 2 10z"/>`).join('');
+const sun=(x,y,r,face='')=>`<g transform="translate(${x} ${y})"><g class="rays">${Array.from({length:12},(_,i)=>`<path d="M0 ${-r-7}V${-r-20}" transform="rotate(${i*30})" stroke="#ffc21a" stroke-width="${Math.max(3,r/6)}" stroke-linecap="round"/>`).join('')}</g><circle r="${r}" fill="#ffd43b" stroke="#fab005" stroke-width="3"/>${face}</g>`;
+const leaf=(x,y,d,s=1,c='#4fb045')=>`<g transform="translate(${x} ${y}) scale(${d*s} ${s}) rotate(-18)"><path class="vis" d="M0 0C18-24 58-26 80-6 60 12 22 16 0 0Z" fill="${c}"/><path d="M4-1C30-8 52-10 74-6" stroke="#2f7d32" stroke-width="2.5" fill="none"/></g>`;
+const clouds=()=>`<g class="f-cloud"><ellipse cx="70" cy="86" rx="34" ry="15"/><ellipse cx="90" cy="76" rx="22" ry="15"/><ellipse cx="52" cy="80" rx="18" ry="12"/><ellipse cx="160" cy="44" rx="24" ry="10"/><ellipse cx="174" cy="37" rx="15" ry="10"/></g>`;
+const spark=(x,y,s=1)=>`<path transform="translate(${x} ${y}) scale(${s})" d="M0-10 2.6-2.6 10 0 2.6 2.6 0 10-2.6 2.6-10 0-2.6-2.6Z" fill="#fff3bf" stroke="#fab005" stroke-width="1.5"/>`;
+
+function gardenSVG(){
+ const id='g'+(++uid);
+ const petals=Array.from({length:16},(_,i)=>`<ellipse cx="200" cy="96" rx="10" ry="24" transform="rotate(${i*22.5} 200 122)" fill="#ffc21a" stroke="#f08c00" stroke-width="1.5"/>`).join('');
+ const face='<g class="gs o-c" data-s="10"><circle cx="-10" cy="-6" r="3.5" fill="#7a4a00"/><circle cx="10" cy="-6" r="3.5" fill="#7a4a00"/><path d="M-12 8Q0 18 12 8" stroke="#7a4a00" stroke-width="3.5" fill="none" stroke-linecap="round"/></g>';
+ return `<svg viewBox="0 0 400 480" role="img" aria-label="Your sunflower garden">${sky(id)}${clouds()}${sun(330,74,32,face)}${ground()}
+<g class="gs o-t" data-s="1" stroke="#e8c98f" stroke-width="5" fill="none" stroke-linecap="round"><path d="M200 406C197 426 204 442 200 470"/><path d="M200 420C188 428 178 434 164 448"/><path d="M201 428C214 436 226 442 238 458"/><path d="M199 448C190 454 186 460 180 472"/></g>
+<g class="gs o-c" data-s="0"><ellipse cx="200" cy="406" rx="12" ry="8" fill="#9c5a2c" stroke="#6b3a17" stroke-width="2"/></g>
+<g class="gs o-b" data-s="2"><rect x="196" y="350" width="8" height="54" rx="4" fill="#3c9a3c"/><path d="M200 356C186 340 170 344 166 352 176 360 190 360 200 356Z" fill="#69c35a"/><path d="M200 356C214 340 230 344 234 352 224 360 210 360 200 356Z" fill="#69c35a"/></g>
+<g class="gs o-b" data-s="3"><rect x="195" y="266" width="10" height="92" rx="5" fill="#3c9a3c"/></g>
+<g class="gs o-c" data-s="4">${leaf(204,320,1,1.05)}${leaf(196,300,-1,1.05)}</g>
+<g class="gs o-b" data-s="5"><rect x="195.5" y="188" width="9" height="84" rx="4.5" fill="#3c9a3c"/></g>
+<g class="gs o-c" data-s="6">${leaf(204,240,1,.9)}${leaf(196,224,-1,.9)}</g>
+<g class="gs o-b" data-s="7"><rect x="196" y="140" width="8" height="54" rx="4" fill="#3c9a3c"/><circle cx="200" cy="134" r="13" fill="#5c9e31"/></g>
+<g class="gs o-c" data-s="8">${petals}</g>
+<g class="gs o-c" data-s="9"><circle cx="200" cy="122" r="22" fill="#6b3e1f"/>${[[-8,-8],[6,-10],[10,4],[-4,8],[-12,4],[2,-1]].map(([x,y])=>`<circle cx="${200+x}" cy="${122+y}" r="2.6" fill="#a9713c"/>`).join('')}</g>
+<g class="gs o-c" data-s="10"><g transform="translate(290 168)"><ellipse rx="14" ry="10" fill="#ffd43b" stroke="#222" stroke-width="1.5"/><path d="M-4-9v18M4-9v18" stroke="#222" stroke-width="3"/><ellipse cx="-3" cy="-14" rx="8" ry="5" fill="#fff" opacity=".9"/><ellipse cx="6" cy="-13" rx="6" ry="4" fill="#fff" opacity=".9"/><circle cx="11" cy="-2" r="1.8" fill="#222"/></g>${spark(140,92)}${spark(258,66,.8)}${spark(128,170,.7)}</g>
+</svg>`;
+}
+const lbl=(k,x,y,a,t)=>`<text class="lbl" data-l="${k}" x="${x}" y="${y}" text-anchor="${a}">${t}</text>`;
+function diagramSVG(){
+ const id='d'+(++uid);
+ const pet=Array.from({length:8},(_,i)=>`<ellipse class="vis" cx="200" cy="76" rx="15" ry="24" transform="rotate(${i*45} 200 104)" fill="#ff8fab" stroke="#d6336c" stroke-width="2"/>`).join('');
+ return `<svg viewBox="0 0 400 480" role="img" aria-label="Plant picture. Tap a part of the plant.">${sky(id)}${clouds()}${ground()}
+<g class="part" data-part="seed"><rect x="46" y="404" width="98" height="44" fill="#000" fill-opacity="0"/>${[[70,422,-20],[96,430,10],[122,420,30]].map(([x,y,r])=>`<ellipse class="vis" cx="${x}" cy="${y}" rx="11" ry="7" transform="rotate(${r} ${x} ${y})" fill="#f0c27b" stroke="#7a4a22" stroke-width="2"/>`).join('')}</g>
+<g class="part" data-part="roots"><rect x="150" y="404" width="110" height="74" fill="#000" fill-opacity="0"/><g class="rootp" stroke="#e8c98f" stroke-width="6" fill="none" stroke-linecap="round"><path d="M200 404C197 428 205 446 200 474"/><path d="M200 420C186 430 174 436 160 452"/><path d="M201 428C216 438 230 444 244 462"/><path d="M199 450C188 456 184 462 178 474"/></g></g>
+<g class="part" data-part="stem"><rect x="180" y="128" width="40" height="278" fill="#000" fill-opacity="0"/><path class="vis" d="M207 254C236 246 256 240 276 236" stroke="#3c9a3c" stroke-width="7" fill="none" stroke-linecap="round"/><rect class="vis" x="193" y="118" width="14" height="290" rx="7" fill="#3c9a3c"/></g>
+<g class="part" data-part="leaf">${leaf(206,334,1,1.1)}${leaf(194,304,-1,1.1)}${leaf(194,214,-1,.9)}${leaf(206,186,1,.8)}</g>
+<g class="part" data-part="fruit"><circle cx="278" cy="268" r="36" fill="#000" fill-opacity="0"/><path d="M276 236V250" stroke="#3c9a3c" stroke-width="5"/><circle class="vis" cx="278" cy="272" r="24" fill="#e03131" stroke="#a51111" stroke-width="2"/><ellipse cx="270" cy="262" rx="6" ry="4" fill="#fff" opacity=".5"/><path d="M276 248C286 240 296 244 298 248 290 254 282 252 276 248Z" fill="#51cf66"/></g>
+<g class="part" data-part="flower"><circle cx="200" cy="104" r="54" fill="#000" fill-opacity="0"/>${pet}<circle cx="200" cy="104" r="17" fill="#ffd43b" stroke="#f08c00" stroke-width="2"/></g>
+${lbl('roots',262,458,'start','Roots')}${lbl('stem',176,380,'end','Stem')}${lbl('leaf',304,352,'middle','Leaf')}${lbl('flower',258,62,'start','Flower')}${lbl('fruit',310,280,'start','Fruit')}${lbl('seed',96,466,'middle','Seeds')}
+</svg>`;
+}
+function arrow(x1,y1,x2,y2){const a=Math.atan2(y2-y1,x2-x1),h=11,p=t=>[(x2-h*Math.cos(a+t)).toFixed(1),(y2-h*Math.sin(a+t)).toFixed(1)].join(' ');return `<path d="M${x1} ${y1}L${x2} ${y2}" stroke="#f08c00" stroke-width="4" stroke-dasharray="7 6" stroke-linecap="round"/><path d="M${x2} ${y2}L${p(-.5)}L${p(.5)}Z" fill="#f08c00"/>`}
+function slot(k,x,y,icon,lines,ly,arr){
+ const t=lines.map((s,i)=>`<tspan x="${x}" dy="${i?18:0}">${s}</tspan>`).join('');
+ return `<g class="slot" data-slot="${k}"><g class="mys"><circle cx="${x}" cy="${y}" r="26" fill="#fff" fill-opacity=".75" stroke="#8aa4bd" stroke-width="3" stroke-dasharray="6 5"/><text x="${x}" y="${y+10}" text-anchor="middle" class="qm">?</text></g><g class="real">${arr||''}${icon}<text class="flab" x="${x}" y="${ly}" text-anchor="middle">${t}</text></g></g>`;
+}
+function factorySVG(){
+ const id='f'+(++uid);
+ const leafPath='M-112 0C-62-74 66-78 112 0 66 76-62 78-112 0Z';
+ return `<svg viewBox="0 0 400 480" role="img" aria-label="Leaf food factory">${sky(id)}${ground()}
+<text class="flab ftitle" x="200" y="34" text-anchor="middle">Leaf Food Factory</text>
+<path d="M150 300C146 340 152 372 148 404" stroke="#3c9a3c" stroke-width="10" fill="none" stroke-linecap="round"/>
+<g stroke="#e8c98f" stroke-width="4" fill="none" stroke-linecap="round"><path d="M148 404V446M148 418L132 438M149 424L166 442"/></g>
+<g transform="translate(220 240) rotate(-20)"><path d="${leafPath}" fill="#40c057" stroke="#2b8a3e" stroke-width="3"/><path d="M-104 0H104M-50 0-20-34M-50 0-20 34M10 0 40-36M10 0 40 36M60 0 78-22M60 0 78 22" stroke="#2b8a3e" stroke-width="2.5" fill="none"/></g>
+<g class="glow" data-slot="leaf"><g transform="translate(220 240) rotate(-20)"><path d="${leafPath}" fill="none" stroke="#ffe066" stroke-width="9" stroke-linejoin="round"/></g><text class="flab" x="214" y="352" text-anchor="middle">Leaves make the food!</text></g>
+${slot('sun',70,80,sun(70,80,24),['Light energy'],134,arrow(94,104,150,172))}
+${slot('air',56,236,'<g fill="#e9ecef" stroke="#868e96" stroke-width="2"><ellipse cx="56" cy="240" rx="36" ry="18"/><ellipse cx="44" cy="228" rx="18" ry="14"/><ellipse cx="68" cy="226" rx="16" ry="12"/></g><text x="56" y="246" text-anchor="middle" style="font:700 18px Fredoka,sans-serif;fill:#495057">CO₂</text>',['Carbon','dioxide'],276,arrow(94,246,124,262))}
+${slot('water',92,352,'<path d="M92 326C102 342 112 354 112 364A20 20 0 0 1 72 364C72 354 82 342 92 326Z" fill="#4dabf7" stroke="#1c7ed6" stroke-width="2.5"/>',['Water'],404,arrow(112,334,140,304))}
+${slot('o2',334,92,'<g fill="#d0ebff" stroke="#339af0" stroke-width="2.5"><circle cx="326" cy="98" r="17"/><circle cx="350" cy="76" r="11"/><circle cx="354" cy="106" r="8"/></g><text x="326" y="104" text-anchor="middle" style="font:700 15px Fredoka,sans-serif;fill:#1864ab">O₂</text>',['Oxygen'],140,arrow(298,180,322,126))}
+${slot('sugar',350,264,'<path d="M332 256l18-10 18 10v22l-18 10-18-10z" fill="#fff" stroke="#adb5bd" stroke-width="2.5"/><path d="M332 256l18 10 18-10M350 266v22" stroke="#adb5bd" stroke-width="2" fill="none"/>'+spark(366,244,.6),['Food','(sugars)'],310,arrow(312,226,334,246))}
+</svg>`;
+}
+function plantG(cut){
+ const roots=cut?`<g data-k="r1"><path d="M0 0V34" stroke="#e8c98f" stroke-width="5" stroke-linecap="round"/><path d="M0 14-12 26M0 20 12 30" stroke="#e8c98f" stroke-width="3" stroke-linecap="round"/><g data-k="r2" transform="translate(0 34)"><path d="M0 0V26" stroke="#e8c98f" stroke-width="4.5" stroke-linecap="round"/></g></g>`:'';
+ const flower=`<g transform="translate(0 -72)">${Array.from({length:8},(_,i)=>`<ellipse cx="0" cy="-12" rx="5" ry="10" transform="rotate(${i*45})" fill="#ffc21a"/>`).join('')}<circle r="7" fill="#6b3e1f"/></g>`;
+ return `${roots}<g data-k="s1"><path d="M0-2V-76" stroke="#3c9a3c" stroke-width="8" stroke-linecap="round"/>${leaf(0,-44,-1,.6)}<g data-k="s2" transform="translate(0 -74)"><path d="M0 0V-66" stroke="#3c9a3c" stroke-width="7" stroke-linecap="round"/>${leaf(0,-30,1,.55)}${flower}</g></g>`;
+}
+const pot=cut=>`<path d="M-46 0H46L37 72H-37Z" fill="${cut?'#8a5a36':'#d9622b'}" stroke="#a84a1e" stroke-width="${cut?7:3}" stroke-linejoin="round"/><rect x="-54" y="-10" width="108" height="16" rx="5" fill="#e8743b" stroke="#a84a1e" stroke-width="3"/>`;
+function boxSVG(k){
+ if(k==='tipped'){
+  return `<svg viewBox="0 0 400 480" role="img" aria-label="A pot lying on its side"><rect class="f-wall" x="-1600" y="-1600" width="3600" height="1920"/><rect class="f-table" x="-1600" y="318" width="3600" height="1600"/>
+<g><path d="M50 150V250" stroke="#e8590c" stroke-width="6" stroke-linecap="round"/><path d="M36 236 50 260 64 236Z" fill="#e8590c"/><text class="flab" x="50" y="138" text-anchor="middle">Gravity</text></g>
+<g transform="translate(196 262) rotate(90)">${pot(1)}${plantG(1)}</g>
+<text class="lbl" data-l="cap" x="200" y="400" text-anchor="middle">Stems grow up, roots grow down!</text></svg>`;
+ }
+ const L=k.split('-')[1];
+ const win={
+  left:`<polygon points="62,118 62,218 236,338 236,150" fill="#ffe066" opacity=".35"/><rect x="34" y="118" width="32" height="100" fill="#fff3bf" stroke="#8a5a2b" stroke-width="3"/>${sun(30,70,10)}`,
+  right:`<polygon points="338,118 338,218 164,338 164,150" fill="#ffe066" opacity=".35"/><rect x="334" y="118" width="32" height="100" fill="#fff3bf" stroke="#8a5a2b" stroke-width="3"/>${sun(370,70,10)}`,
+  top:`<polygon points="156,74 244,74 270,330 130,330" fill="#ffe066" opacity=".3"/><rect x="156" y="42" width="88" height="34" fill="#fff3bf" stroke="#8a5a2b" stroke-width="3"/>${sun(290,26,10)}`
+ }[L];
+ return `<svg viewBox="0 0 400 480" role="img" aria-label="A plant inside a dark box with one window"><rect class="f-wall" x="-1600" y="-1600" width="3600" height="2040"/><rect class="f-table" x="-1600" y="432" width="3600" height="1600"/>
+<rect x="38" y="48" width="324" height="384" rx="6" fill="#c98b4f" stroke="#8a5a2b" stroke-width="4"/><rect x="62" y="72" width="276" height="338" fill="#3b2a1f"/>${win}
+<g transform="translate(200 334)">${pot(0)}${plantG(0)}</g>
+<text class="lbl" data-l="cap" x="200" y="462" text-anchor="middle">Phototropism: growing toward light!</text></svg>`;
+}
+function ribbonSVG(pct,stars){
+ const col=stars===3?'#1c7ed6':stars===2?'#e03131':'#f59f00';
+ const sc=Array.from({length:16},(_,i)=>{const a=i*Math.PI/8;return `<circle cx="${(Math.cos(a)*56).toFixed(1)}" cy="${(Math.sin(a)*56).toFixed(1)}" r="13" fill="${col}"/>`}).join('');
+ return `<svg viewBox="0 0 140 170" role="img" aria-label="Prize ribbon, ${pct} percent"><g transform="translate(70 66)"><path d="M-28 36-46 104-26 92-12 112 0 46Z" fill="${col}" opacity=".85"/><path d="M28 36 46 104 26 92 12 112 0 46Z" fill="${col}"/>${sc}<circle r="56" fill="${col}"/><circle r="42" fill="#fff"/><text y="10" text-anchor="middle" style="font:700 28px Fredoka,sans-serif;fill:#14304a">${pct}%</text></g></svg>`;
+}
+
+/* ===================== GAME ===================== */
+const set=Object.assign({read:true,sound:true},store.get('gq-set',{}));
+let best=store.get('gq-best',{});
+let S=null;
+const cur=()=>S.queue[S.i];
+const nameEl=$('#name');
+nameEl.value=store.get('gq-name','');
+nameEl.addEventListener('input',()=>store.set('gq-name',nameEl.value.trim()));
+const who=()=>nameEl.value.trim();
+
+let ac=null;
+function tone(kind){
+ if(!set.sound)return;
+ try{
+  ac=ac||new (window.AudioContext||window.webkitAudioContext)();
+  if(ac.state==='suspended')ac.resume();
+  const seq={ok:[[523.3,0,.12],[659.3,.09,.12],[784,.18,.24]],ding:[[880,0,.1],[1318.5,.07,.18]],bad:[[311,0,.18],[233,.14,.3]],soft:[[440,0,.14],[392,.12,.2]],win:[[523.3,0,.14],[659.3,.12,.14],[784,.24,.14],[1046.5,.36,.45]]}[kind];
+  const t0=ac.currentTime;
+  seq.forEach(([f,t,d])=>{const o=ac.createOscillator(),g=ac.createGain();o.type=kind==='bad'?'sine':'triangle';o.frequency.value=f;g.gain.setValueAtTime(.0001,t0+t);g.gain.exponentialRampToValueAtTime(.22,t0+t+.02);g.gain.exponentialRampToValueAtTime(.0001,t0+t+d);o.connect(g);g.connect(ac.destination);o.start(t0+t);o.stop(t0+t+d+.05)});
+ }catch(e){}
+}
+function say(text){
+ if(!set.read)return;
+ try{const ss=window.speechSynthesis;if(!ss)return;ss.cancel();const u=new SpeechSynthesisUtterance(text);u.rate=.92;u.pitch=1.05;u.lang='en-US';ss.speak(u)}catch(e){}
+}
+function hush(){try{window.speechSynthesis&&speechSynthesis.cancel()}catch(e){}}
+function syncToggles(){
+ $('#readBtn').textContent='Read aloud: '+(set.read?'On':'Off');$('#readBtn').setAttribute('aria-pressed',set.read);
+ $('#sndBtn').textContent='Sounds: '+(set.sound?'On':'Off');$('#sndBtn').setAttribute('aria-pressed',set.sound);
+}
+$('#readBtn').addEventListener('click',()=>{set.read=!set.read;if(!set.read)hush();store.set('gq-set',set);syncToggles()});
+$('#sndBtn').addEventListener('click',()=>{set.sound=!set.sound;store.set('gq-set',set);syncToggles();if(set.sound)tone('ding')});
+
+function show(id){['home','play','done'].forEach(s=>{$('#'+s).hidden=s!==id});$('#hud').hidden=id==='home';$('#main').scrollTop=0}
+function renderHome(){
+ $('#packets').innerHTML=MODES.map(m=>`<button class="packet${m.wide?' wide':''}" data-m="${m.id}" style="--pc:${m.col}"><span class="top">${ICON[m.id]}</span><span class="txt"><span class="h">${esc(m.name)}</span><span class="d">${esc(m.desc)}</span><span class="best">${best[m.id]!=null?'Best: '+best[m.id]+'%':'Not played yet'}</span></span></button>`).join('');
+ show('home');
+}
+$('#packets').addEventListener('click',e=>{const b=e.target.closest('[data-m]');if(b)startRound(b.dataset.m)});
+$('#homeBtn').addEventListener('click',()=>{hush();renderHome()});
+
+function startRound(id,list){
+ const m=MODES.find(x=>x.id===id);
+ S={m,queue:(list||m.build()).map(o=>({...o})),practice:!!list,i:0,right:0,score:0,streak:0,missed:[],res:[],lit:new Set(),sceneKey:''};
+ updateHUD();show('play');renderQ();
+}
+const qText=q=>q.type==='sort'?`${q.n} Producer or consumer?`:q.q;
+const ansText=q=>q.type==='tap'?'the '+NAME[q.part]:q.type==='sort'?(q.k==='p'?'Producer':'Consumer'):q.type==='pick'?q.tiles.filter(t=>t[1]).map(t=>t[0]).join(', '):q.a[0];
+const sortWhy=q=>q.n==='You!'?'You cannot make your own food. You eat plants and animals, so you are a consumer!':q.k==='p'?`${q.n} makes its own food with light energy, water, and carbon dioxide, so it is a producer.`:`${q.n} cannot make its own food. It eats plants or animals, so it is a consumer.`;
+const praise=()=>pickOne(['Yes!'+(who()?' Great job, '+who()+'!':' Great job!'),'You got it!','Plant-tastic!','Sunny thinking!','Way to grow!','Berry good!']);
+const oops=()=>pickOne(['Not quite!','Good try!','Almost!']);
+const stageNow=()=>Math.round(10*S.right/S.queue.length);
+
+function renderProg(){
+ $('#prog').innerHTML=S.queue.map((_,i)=>`<span class="dot ${S.res[i]||(i===S.i?'cur':'')}"></span>`).join('')+`<span class="count">${Math.min(S.i+1,S.queue.length)} / ${S.queue.length}</span>`;
+}
+function updateHUD(){$('#score').textContent=S.score;$('#streak').textContent=S.streak}
+
+function sceneFor(q){if(q.type==='tap')return 'diagram';if(q.type==='pick')return 'factory';if(q.scene)return q.scene;if(S.m.id==='factory')return 'factory';return 'garden'}
+function setStage(el,n){el.querySelectorAll('.gs').forEach(g=>g.classList.toggle('on',+g.dataset.s<=n))}
+function drawScene(key){
+ const el=$('#scene');
+ if(key==='garden'){if(S.sceneKey!=='garden'){el.innerHTML=gardenSVG();void el.offsetWidth}setStage(el,stageNow())}
+ else if(key==='factory'){el.innerHTML=factorySVG();S.lit.forEach(s=>light(s,true))}
+ else if(key==='diagram')el.innerHTML=diagramSVG();
+ else el.innerHTML=boxSVG(key);
+ S.sceneKey=key;
+}
+function light(s,instant){$('#scene').querySelectorAll(`[data-slot="${s}"]`).forEach(g=>{g.classList.add('lit');if(!instant&&!RM){g.classList.remove('pop');void g.getBoundingClientRect();g.classList.add('pop')}})}
+function tween(ms,fn){if(RM){fn(1);return}const t0=performance.now();const step=t=>{const p=Math.min(1,(t-t0)/ms);fn(1-Math.pow(1-p,3));if(p<1)requestAnimationFrame(step)};requestAnimationFrame(step)}
+function revealScene(){
+ const k=S.sceneKey;if(!(k.startsWith('box')||k==='tipped'))return;
+ const el=$('#scene'),g=n=>el.querySelector(`[data-k="${n}"]`);
+ const T={'box-left':[-12,-30,0,0],'box-right':[12,30,0,0],'box-top':[0,0,0,0],'tipped':[-20,-70,-20,-70]}[k];
+ const s1=g('s1'),s2=g('s2'),r1=g('r1'),r2=g('r2');if(!s1||!s2)return;
+ tween(1500,p=>{
+  s1.setAttribute('transform',`rotate(${T[0]*p})${k==='box-top'?` scale(1 ${1+.16*p})`:''}`);
+  s2.setAttribute('transform',`translate(0 -74) rotate(${T[1]*p})`);
+  if(r1&&r2){r1.setAttribute('transform',`rotate(${T[2]*p})`);r2.setAttribute('transform',`translate(0 34) rotate(${T[3]*p})`)}
+ });
+ const cap=el.querySelector('[data-l="cap"]');if(cap)setTimeout(()=>cap.classList.add('show'),RM?0:900);
+}
+
+function renderQ(){
+ const q=cur();S.locked=false;S.miss1=false;S.found=0;
+ renderProg();drawScene(sceneFor(q));
+ const A=$('#answers');$('#hint').textContent='';$('#fb').hidden=true;
+ $('#q').textContent=q.type==='flip'?'Say the answer out loud. Then tap the card to flip it!':qText(q);
+ let spoken=qText(q);
+ if(q.type==='mc'){
+  q._o=shuffle(q.a.map((t,i)=>({t,ok:!i})));
+  A.className='answers';
+  A.innerHTML=q._o.map((o,i)=>`<button class="ans" data-i="${i}"><span class="badge b${i}">${'ABCD'[i]}</span><span>${esc(o.t)}</span></button>`).join('');
+  spoken+=' '+q._o.map(o=>o.t.replace(/\.$/,'')).join('? ')+'?';
+ }else if(q.type==='sort'){
+  A.className='answers';
+  A.innerHTML=`<button class="basket" data-k="p">${BASKET}<span>Producer</span><small>makes its own food</small></button><button class="basket" data-k="c">${BASKET}<span>Consumer</span><small>eats other living things</small></button>`;
+  spoken=q.n.replace('!','')+'. Producer or consumer?';
+ }else if(q.type==='tap'){
+  A.className='answers one';
+  A.innerHTML=`<div class="tapcue">${ARROW}<span>Tap the plant picture!</span></div>`;
+ }else if(q.type==='pick'){
+  q._t=shuffle(q.tiles);q.need=q.tiles.filter(t=>t[1]).length;
+  A.className='answers tiles';
+  A.innerHTML=q._t.map((t,i)=>`<button class="tile" data-i="${i}">${esc(t[0])}</button>`).join('');
+  spoken+=' '+q._t.map(t=>t[0]).join(', ')+'.';
+ }else if(q.type==='flip'){
+  A.className='answers one';
+  A.innerHTML=`<button class="flip" id="flipCard" aria-label="Flashcard. Tap to flip."><span class="fin"><span class="face front"><small>Question</small>${esc(q.q)}</span><span class="face back"><small>${esc(q.q)}</small>${esc(q.a[0])}</span></span></button><div class="know" hidden><button class="big" data-know="1">I knew it!</button><button class="big alt" data-know="0">Still learning</button></div>`;
+ }
+ say(spoken);
+}
+
+function burst(el,opt){
+ if(RM)return;
+ let x=innerWidth/2,y=innerHeight/2;
+ if(el){const r=el.getBoundingClientRect();x=r.left+r.width/2;y=r.top+r.height/2}else if(opt&&opt.x!=null){x=opt.x;y=opt.y}
+ const fx=$('#fx'),cols=['#ffc21a','#ff6b9a','#51cf66','#4dabf7','#ff922b'];
+ for(let i=0;i<(opt&&opt.n||24);i++){
+  const s=document.createElement('span');s.className='cf';
+  s.style.cssText=`left:${x}px;top:${y}px;background:${cols[i%5]};--dx:${(Math.random()*340-170).toFixed(0)}px;--dy:${(-60-Math.random()*200).toFixed(0)}px;--r:${(Math.random()*720-360).toFixed(0)}deg`;
+  fx.appendChild(s);setTimeout(()=>s.remove(),1300);
+ }
+}
+function popPts(n){
+ const r=$('#scoreChip').getBoundingClientRect(),s=document.createElement('span');
+ s.className='pts';s.textContent='+'+n;s.style.left=r.left+'px';s.style.top=(r.bottom+4)+'px';
+ document.body.appendChild(s);setTimeout(()=>s.remove(),1000);
+}
+function finish(ok,msg,el,opt={}){
+ S.locked=true;const q=cur();
+ if(ok){
+  S.right++;S.streak++;const pts=10+(S.streak>=3?5:0);S.score+=pts;S.res[S.i]='ok';
+  tone('ok');burst(el,opt);popPts(pts);
+  if(S.streak>=3){msg=(S.streak===3?'Sunshine streak! 3 in a row! ':S.streak%5===0?`Wow, ${S.streak} in a row! `:'')+msg;const c=$('#streakChip');c.classList.remove('hot');void c.offsetWidth;c.classList.add('hot')}
+ }else{
+  S.res[S.i]='miss';if(!S.missed.includes(q))S.missed.push(q);S.streak=0;tone(opt.soft?'soft':'bad');
+ }
+ updateHUD();renderProg();
+ if(S.sceneKey==='garden')setStage($('#scene'),stageNow());
+ revealScene();
+ const fb=$('#fb');fb.hidden=false;fb.classList.toggle('no',!ok&&!opt.soft);
+ $('#fbText').textContent=msg;
+ $('#nextBtn').textContent=S.i===S.queue.length-1?'See my garden!':'Next';
+ say(msg);
+ setTimeout(()=>{try{fb.scrollIntoView({block:'nearest',behavior:RM?'auto':'smooth'})}catch(e){}},50);
+}
+
+$('#answers').addEventListener('click',e=>{
+ const b=e.target.closest('button');if(!b||!S)return;const q=cur();const A=$('#answers');
+ if(q.type==='flip'){
+  if(b.id==='flipCard'){const f=b.classList.toggle('flipped');if(f){A.querySelector('.know').hidden=false;if(!S.locked)say(q.a[0])}else say(q.q);return}
+  if(b.dataset.know!=null&&!S.locked){const k=b.dataset.know==='1';A.querySelectorAll('[data-know]').forEach(x=>x.disabled=true);b.classList.add(k?'right':'dim');finish(k,k?praise()+' '+q.why:'That is OK! This card goes in your practice pile. '+q.why,b,{soft:!k})}
+  return;
+ }
+ if(S.locked)return;
+ if(q.type==='mc'){
+  const all=[...A.querySelectorAll('.ans')],o=q._o[+b.dataset.i];
+  if(o.ok){b.classList.add('right');all.forEach(x=>{if(x!==b)x.classList.add('dim')});finish(true,praise()+' '+q.why,b)}
+  else{b.classList.add('wrong','shake');all[q._o.findIndex(x=>x.ok)].classList.add('right');finish(false,`${oops()} The answer is: ${q.a[0].replace(/\.$/,'')}. ${q.why}`,b)}
+ }else if(q.type==='sort'){
+  const ok=b.dataset.k===q.k;
+  b.classList.add(ok?'right':'wrong');if(!ok){b.classList.add('shake');A.querySelector(`[data-k="${q.k}"]`).classList.add('right')}
+  finish(ok,(ok?praise():oops())+' '+sortWhy(q),b);
+ }else if(q.type==='pick'){
+  if(b.disabled)return;const t=q._t[+b.dataset.i];b.disabled=true;
+  if(t[1]){
+   b.classList.add('right');S.found++;S.lit.add(t[2]);light(t[2]);
+   if(S.found<q.need){tone('ding');$('#hint').textContent=`Yes! ${q.need-S.found} more to find.`}
+   else{A.querySelectorAll('.tile:not(:disabled)').forEach(x=>{x.disabled=true;x.classList.add('dim')});$('#hint').textContent='';
+    finish(!S.miss1,(S.miss1?'You found them all! ':praise()+' ')+q.why,b,{soft:true})}
+  }else{
+   b.classList.add('wrong','shake');$('#hint').textContent=t[2];say(t[2]);tone('bad');
+   if(!S.miss1){S.miss1=true;S.streak=0;updateHUD()}
+  }
+ }
+});
+$('#scene').addEventListener('click',e=>{
+ const g=e.target.closest('[data-part]');if(!g||!S||S.locked)return;const q=cur();if(q.type!=='tap')return;
+ const p=g.dataset.part,sc=$('#scene'),showL=k=>{const l=sc.querySelector(`[data-l="${k}"]`);if(l)l.classList.add('show')};
+ showL(p);
+ if(p===q.part){g.classList.add('good');finish(true,praise()+' '+q.why,null,{x:e.clientX,y:e.clientY})}
+ else{g.classList.add('bad');sc.querySelector(`[data-part="${q.part}"]`).classList.add('good');showL(q.part);
+  finish(false,`${oops()} That is the ${NAME[p]}. The answer is the ${NAME[q.part]}. ${q.why}`)}
+});
+$('#sayBtn').addEventListener('click',()=>{if(!S)return;const q=cur();const was=set.read;set.read=true;say(q.type==='sort'?q.n.replace('!','')+'. Producer or consumer?':q.type==='mc'?q.q+' '+q._o.map(o=>o.t.replace(/\.$/,'')).join('? ')+'?':q.q);set.read=was});
+$('#nextBtn').addEventListener('click',()=>{S.i++;if(S.i>=S.queue.length)results();else{renderQ();$('#main').scrollTop=0}});
+
+function results(){
+ const n=S.queue.length,pct=Math.round(100*S.right/n),stars=pct>=90?3:pct>=70?2:1;
+ if(!S.practice){best[S.m.id]=Math.max(best[S.m.id]||0,pct);store.set('gq-best',best)}
+ show('done');
+ const ds=$('#doneScene');ds.innerHTML=gardenSVG();void ds.offsetWidth;setStage(ds,Math.max(1,Math.round(10*S.right/n)));
+ const title=stars===3?'Garden champion!':stars===2?'Great growing!':'Keep watering, you are growing!';
+ $('#ribbon').innerHTML=ribbonSVG(pct,stars);
+ $('#dTitle').textContent=(who()?who()+', ':'')+title;
+ $('#dSub').textContent=`${S.right} of ${n} right on the first try. ${S.score} points!`;
+ $('#stars').innerHTML=[1,2,3].map(i=>STAR(i<=stars)).join('');
+ const ml=$('#missList');
+ if(S.missed.length){ml.hidden=false;ml.innerHTML=`<h3>Let's practice these</h3><ul>${S.missed.map(q=>`<li>${esc(qText(q))} <b>${esc(ansText(q))}</b></li>`).join('')}</ul>`}else ml.hidden=true;
+ $('#practiceBtn').hidden=!S.missed.length;
+ tone('win');if(stars===3)burst(null,{n:40});
+ say(`${title} You got ${S.right} out of ${n} right!`);
+}
+$('#againBtn').addEventListener('click',()=>startRound(S.m.id));
+$('#practiceBtn').addEventListener('click',()=>startRound(S.m.id,S.missed));
+$('#pickBtn').addEventListener('click',()=>{hush();renderHome()});
+
+document.addEventListener('keydown',e=>{
+ if(e.target===nameEl)return;
+ if(!$('#play').hidden){
+  if(e.key==='Enter'||e.key===' '){if(!$('#fb').hidden){e.preventDefault();$('#nextBtn').click()}return}
+  const n=parseInt(e.key,10);if(n>=1&&n<=6){const bs=[...$('#answers').querySelectorAll('button:not(:disabled)')];if(bs[n-1])bs[n-1].click()}
+ }
+});
+syncToggles();renderHome();
+}
+</script>
+</body>
+</html>
